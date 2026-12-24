@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Erlig Han</title>
+  <meta name="description" content="Türk mitolojisinden esinlenen, Erlig Han'ın masasında geçen tek oyunculu, sıra tabanlı kart savaş oyunu.">
+  <!-- Paylaşım kartı (bağlantı paylaşılınca görünen başlık, açıklama ve resim) -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Erlig Han">
+  <meta property="og:description" content="Türk mitolojisinden esinlenen, Erlig Han'ın masasında geçen tek oyunculu, sıra tabanlı kart savaş oyunu.">
+  <meta property="og:image" content="https://delfiida.github.io/proje/erlig-han/resimler/paylasim.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://delfiida.github.io/proje/erlig-han/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Erlig Han">
+  <meta name="twitter:description" content="Türk mitolojisinden esinlenen, Erlig Han'ın masasında geçen tek oyunculu, sıra tabanlı kart savaş oyunu.">
+  <meta name="twitter:image" content="https://delfiida.github.io/proje/erlig-han/resimler/paylasim.jpg">
+  <!-- Sekme ve ana ekran simgesi (proje sahibinin resminden: boşluğu kırpıldı, kareye ortalandı) -->
+  <link rel="icon" type="image/png" sizes="64x64" href="resimler/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="resimler/favicon-180.png">
+  <!-- Taş düğme resmi önceden yüklenir: açılıştaki "Geç" düğmesi sonradan belirmez -->
+  <link rel="preload" as="image" href="resimler/demir-buton.png">
+  <link rel="preload" as="image" href="resimler/unvan-kutalmis.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="responsive.css">
+</head>
+<body data-screen="intro">
+  <!-- Gösterim süzgeçleri (dosya değişmez): harita resminin koyu zemini saydamlaşır, gölge aynı siluetten oluşur.
+       Gizli bölümlerin dışında durur ki harita seçiminde de çalışsın. -->
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+            <filter id="paper-key" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+              <feColorMatrix in="SourceGraphic" type="luminanceToAlpha" result="lum"/>
+              <feGaussianBlur in="lum" stdDeviation="7" result="soft"/>
+              <feComponentTransfer in="soft" result="mask">
+                <feFuncA type="linear" slope="14" intercept="-3.2"/>
+              </feComponentTransfer>
+              <feComposite in="SourceGraphic" in2="mask" operator="in"/>
+            </filter>
+            <filter id="paper-shadow" color-interpolation-filters="sRGB" x="-10%" y="-10%" width="120%" height="120%">
+              <feColorMatrix in="SourceGraphic" type="luminanceToAlpha" result="lum"/>
+              <feGaussianBlur in="lum" stdDeviation="7" result="soft"/>
+              <feComponentTransfer in="soft" result="mask">
+                <feFuncA type="linear" slope="14" intercept="-3.2"/>
+              </feComponentTransfer>
+              <feFlood flood-color="#080502" flood-opacity="0.85"/>
+              <feComposite in2="mask" operator="in" result="ink"/>
+              <feGaussianBlur in="ink" stdDeviation="9"/>
+            </filter>
+          </svg>
+  <!-- 0. AÇILIŞ: sayfa açılınca başlangıç videosu ve müzik kendiliğinden başlatılmayı dener; tarayıcı izin verirse
+       siyah ekran hiç görünmez. Engellerse düz siyah ekranda yazı yok, ortada yalnızca logo hafifçe parlayıp söner; herhangi bir yere dokununca ya da
+       bir tuşa basınca siyah yaklaşık 1 saniyede solar, video ve müzik birlikte başlar. Video atlanabilir;
+       bitince son karesinde durur ve menü ekranlarının arka planı olur. -->
+  <div id="intro-overlay" class="intro-overlay is-probing" role="dialog" aria-modal="true" aria-label="Başlangıç">
+    <video id="intro-video" class="intro-video" src="videolar/baslangic.mp4" playsinline preload="auto"></video>
+    <div class="intro-black" aria-hidden="true"></div>
+    <button type="button" id="intro-tap" class="intro-tap" data-action="intro-tap" aria-label="Başla" hidden><img class="intro-tap-logo" src="resimler/logo.png" alt=""></button>
+    <button type="button" id="intro-skip" class="stone-plaque skip-plaque intro-skip" data-action="skip-intro" hidden>
+      Geç
+    </button>
+  </div>
+
+  <!-- Ara videolar: masaya eğilme (logoya tıklayınca), bitiş (oyun kazanılınca) ve yenilgi (can bitince). Videoya tıklayınca geçilir.
+       Masaya eğilme videosunun son karesi masa resmiyle aynıdır; bitiş videosu son karesinde oyun sonu ekranının arka planı olur. -->
+  <div id="cutscene" class="cutscene-overlay" hidden>
+    <video id="cutscene-video" class="intro-video" playsinline preload="none" data-action="skip-cutscene" aria-label="Videoyu geç"></video>
+    <button type="button" id="cutscene-skip" class="stone-plaque skip-plaque intro-skip" data-action="skip-cutscene">
+      Geç
+    </button>
+  </div>
+
+  <!-- Masa (yalnızca proje sahibinin görselleri): harita, dükkân, otağ ve savaş bu masanın üzerinde.
+       Işık ve gölge katmanı CSS ile (tek yönden gelen ışık, hafif derinlik). -->
+  <div class="combat-backdrop" aria-hidden="true">
+    <img class="backdrop-layer backdrop-table" src="resimler/savas-arkaplan.jpg" alt="">
+    <img class="backdrop-layer backdrop-book" src="resimler/kitap.png" alt="">
+    <div class="backdrop-light"></div>
+  </div>
+  <!-- Kitap tıklama alanı: arka plandaki kitabın tam üzerine hizalanır -->
+  <div class="book-hotspot-frame">
+    <!-- Kitabın kor gibi parlaması (kod içi SVG; resim değişmez). Koordinatlar kitap.png'deki kitabın kenarlarıdır
+         (1920x1080 birimde). Çizgiler kitabın şekliyle kırpılır (SVG clipPath), dışına taşmaz. -->
+    <svg class="book-ember" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id="book-shape">
+          <path d="M0 86 L200 40 L243 58 L279 420 L250 437 L0 470 Z"/>
+        </clipPath>
+        <radialGradient id="book-heat" cx="0.42" cy="0.52" r="0.6">
+          <stop offset="0" stop-color="#ffb35c" stop-opacity="0.62"/>
+          <stop offset="0.5" stop-color="#ff7a24" stop-opacity="0.26"/>
+          <stop offset="1" stop-color="#ff5a10" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="book-spill" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stop-color="#ff8a30" stop-opacity="0.34"/>
+          <stop offset="1" stop-color="#ff6a1a" stop-opacity="0"/>
+        </radialGradient>
+        <!-- Kor: çizgi önce hafifçe titretilir (düzensiz kenar), sonra yumuşak bir hale ile birleşir -->
+        <filter id="ember-soft" x="-20%" y="-20%" width="140%" height="140%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="7" result="n"/>
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+          <feGaussianBlur in="d" stdDeviation="3.2" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="d"/></feMerge>
+        </filter>
+      </defs>
+      <!-- Masaya düşen hafif turuncu yansıma (kitabın çevresi) -->
+      <ellipse class="ember-spill" cx="140" cy="270" rx="230" ry="290" fill="url(#book-spill)"/>
+      <g clip-path="url(#book-shape)">
+        <path class="ember-heat" d="M0 86 L200 40 L243 58 L279 420 L250 437 L0 470 Z" fill="url(#book-heat)"/>
+        <g class="ember-lines" filter="url(#ember-soft)">
+          <!-- Cildin çevresi: düzensiz kor çizgisi -->
+          <path class="ember-line l1" d="M3 92 L48 81 L61 84 L110 71 L126 67 L168 51 L199 44 L212 51 L241 61"/>
+          <path class="ember-line l2" d="M241 62 L247 118 L252 160 L256 203 L262 251 L266 300 L271 349 L276 418 L252 432 L190 441 L132 449 L70 458 L4 466"/>
+          <!-- Sayfa kenarları -->
+          <path class="ember-line l3" d="M214 66 L220 130 L224 182 L229 236 L234 290 L238 340 L245 410"/>
+          <path class="ember-line l4" d="M226 64 L233 132 L238 196 L243 255 L249 330 L256 415"/>
+          <!-- Kapaktaki çatlaklar: sade bir damga (ok ve iki kol) ve ondan dağılan kırıklar -->
+          <path class="ember-line l5" d="M113 196 L115 228 L112 252 L115 286"/>
+          <path class="ember-line l6" d="M114 228 L101 212 L93 207 M114 228 L128 211 L136 206"/>
+          <path class="ember-line l7" d="M113 270 L100 283 L91 281 M115 270 L129 284 L138 289"/>
+          <path class="ember-line l8" d="M91 281 L77 300 L72 323 M138 289 L150 311 L153 334 M93 207 L79 190 L66 186 M136 206 L147 186 L160 176"/>
+        </g>
+        <g class="ember-sparks">
+          <circle class="spark s1" cx="236" cy="150" r="2.4"/>
+          <circle class="spark s2" cx="120" cy="420" r="2"/>
+          <circle class="spark s3" cx="60" cy="110" r="1.8"/>
+          <circle class="spark s4" cx="262" cy="330" r="2.2"/>
+        </g>
+      </g>
+    </svg>
+    <button type="button" class="book-hotspot" data-action="open-book" aria-label="Kitabı aç"></button>
+  </div>
+  <!-- Dar ekranda arka plandaki kitap ekranın dışında kalır: aynı kitap resmi masada küçük durur (savaş; telefonda harita, dükkân, otağ) -->
+  <button type="button" class="table-book" data-action="open-book" aria-label="Kitabı aç">
+    <span class="table-book-img" aria-hidden="true"></span>
+  </button>
+
+  <!-- Kilim: oyuncunun mühürleri masanın sağ üstündeki kilimin üzerinde taş gibi durur. Harita, dükkân ve savaşta
+       aynı yerde ve boyutta kalır (ekran değişince yeniden çizilmez); yalnızca tam ekran videolarda gizlenir.
+       Dükkân ayrı ekran değildir: dükkân durağında mühürler yuvarlanıp gider, satılık 3 mühür gelir.
+       Geniş ekranda masa resmindeki kilime hizalanır; dar ekranda haritanın üstünde şerit olur. -->
+  <!-- Dükkân kamerası: yakınlaşınca çevre hafifçe kararır (kilim bu katmanın üstündedir; tıklamayı engellemez) -->
+  <div id="camera-vignette" class="camera-vignette" aria-hidden="true"></div>
+  <section id="kilim" class="kilim" aria-label="Mühürlerin">
+    <div id="kilim-rack" class="kilim-rack" aria-label="Taşıdığın mühürler"></div>
+    <p class="kilim-gold" aria-label="Akçen"><strong id="kilim-gold-value">0</strong> akçe</p>
+    <div id="kilim-shop" class="kilim-shop" aria-label="Dükkân: satılık mühürler" hidden>
+      <div id="shop-offers" class="kilim-offers"></div>
+      <div class="kilim-actions">
+        <!-- Alışverişte oyuncunun taşları görünmez: kaç yuvanın boş olduğu küçük yazıyla belli olur -->
+        <p id="kilim-slots" class="kilim-slots" aria-live="polite"></p>
+        <button type="button" id="btn-shop-reroll" class="btn btn-secondary btn-small" data-action="reroll-shop">Yenile · 2 akçe</button>
+        <button type="button" id="btn-shop-leave" class="btn btn-ghost btn-small" data-action="leave-shop">Vazgeç</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="app" class="app-shell">
+    <!-- Erişilebilir durum bildirimi alanı -->
+    <div id="global-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Üst aşama / taslak şeridi -->
+    <header class="app-topbar">
+      <div class="topbar-brand">
+        <span class="brand-glyph" aria-hidden="true">◈</span>
+        <span class="brand-name">ERLİG HAN</span>
+      </div>
+    </header>
+
+    <main id="screen-container" class="screen-container">
+      <!-- 1. ANA MENÜ: yalnızca logo; logoya tıklayınca oyun başlar -->
+      <section id="screen-main-menu" class="screen is-active" aria-labelledby="main-menu-title" tabindex="-1">
+        <h1 id="main-menu-title" class="sr-only">ERLİG HAN</h1>
+        <div class="title-stage">
+          <button type="button" id="btn-logo-start" class="logo-start" data-action="logo-start">
+            <img class="hero-logo" src="resimler/logo.png" alt="">
+          </button>
+          <!-- Haritalar: zemini resimler/demir-buton.png (taş), yazı taşa oyulmuş gibi; süren yolculuğu silmez -->
+          <!-- Sağ alt köşe: dil (TR / EN) ve Haritalar; telefonda dil düğmesi Haritalar'ın altındadır -->
+          <div class="menu-corner">
+            <button type="button" class="stone-plaque lang-plaque" id="btn-lang-menu" data-action="toggle-lang" aria-pressed="false" aria-label="Dili değiştir: Türkçe / English"><span data-lang="tr" data-i18n-skip>TR</span><span class="lang-sep" aria-hidden="true" data-i18n-skip>/</span><span data-lang="en" data-i18n-skip>EN</span></button>
+            <button type="button" id="btn-maps" class="stone-plaque" data-action="open-difficulty">Haritalar</button>
+          </div>
+          <p id="menu-feedback" class="feedback-banner" role="status" aria-live="polite" hidden></p>
+        </div>
+
+      </section>
+
+      <!-- 2. ZORLUK SEÇİMİ EKRANI -->
+      <section id="screen-difficulty" class="screen" aria-labelledby="difficulty-title" tabindex="-1" hidden>
+        <!-- Zorluk = harita: Harita 1 Hikâye, 2 Zor, 3 Şeytan. Yalnızca üç haritanın resmi sırayla durur. -->
+        <h2 id="difficulty-title" class="sr-only">Harita seçimi</h2>
+        <button type="button" class="screen-close" data-action="close-difficulty" aria-label="Geri dön" title="Geri dön"></button>
+        <div id="difficulty-grid" class="map-choice-row"></div>
+      </section>
+
+      <!-- 3. HARİTA EKRANI -->
+      <section id="screen-map" class="screen" aria-labelledby="map-title" tabindex="-1" hidden>
+        <!-- Harita ekranında yazı yoktur (24.12.2026): akçe yalnızca kilimdeki mühürlerin altında yazar.
+             Ayarlar, mühürler ve rehber masadaki kitaptadır. -->
+        <h2 id="map-title" class="sr-only">Harita 1</h2>
+
+
+        <!-- Raf doluyken: bırakılacak mührü seçme penceresi -->
+        <dialog id="replace-dialog" class="game-dialog" aria-labelledby="replace-dialog-title">
+          <div class="dialog-head">
+            <h2 id="replace-dialog-title">Rafın dolu</h2>
+          </div>
+          <p id="replace-dialog-text" class="muted-text"></p>
+          <div id="replace-dialog-list" class="replace-list"></div>
+          <div class="action-buttons">
+            <button type="button" class="btn btn-ghost" data-action="cancel-replace">Vazgeç</button>
+          </div>
+        </dialog>
+
+
+        <!-- Masadaki harita kâğıdı: yüzey resimler/harita-N-arkaplan.jpg (CSS ile soluk parşömen; kalıcı).
+             Yollar kodla çizilir (soluk, kesikli, elle çizilmiş gibi); duraklar semboldür (resimler/sembol-<tür>.png, yoksa basit şekil). -->
+        <div class="map-table">
+
+          <div id="map-sheet-shadow" class="map-sheet-shadow" aria-hidden="true">
+            <img id="map-paper-shadow" class="map-paper-shadow" src="resimler/harita-1-arkaplan.jpg" alt="" decoding="async">
+          </div>
+          <div id="map-sheet" class="map-sheet" aria-label="Harita: yolda yürü, ayrımda bir sembol seç">
+            <div id="map-sheet-fold" class="map-sheet-fold">
+              <img id="map-paper" class="map-paper" src="resimler/harita-1-arkaplan.jpg" alt="" decoding="async">
+              <svg id="map-roads" class="map-roads" viewBox="0 0 1600 900" aria-hidden="true" focusable="false"></svg>
+              <div id="map-symbols" class="map-symbols"></div>
+            </div>
+          </div>
+        </div>
+
+        <p id="map-feedback" class="feedback-banner" role="status" aria-live="polite" hidden></p>
+      </section>
+
+      <!-- 4. SAVAŞ EKRANI: her şey masanın üzerinde (Erlig Han'ın kalkanına, eline ve arkadaki taşlara gelmez) -->
+      <section id="screen-combat" class="screen" aria-labelledby="combat-title" tabindex="-1" hidden>
+        <h2 id="combat-title" class="sr-only">Savaş Ekranı</h2>
+
+        <!-- Savaş masası: kutu/panel yok; her şey masanın üzerinde duran nesnedir.
+             Sahne ekranı tam kaplar ve taşmaz (kaydırma çubuğu çıkmaz); CSS perspective + preserve-3d ile
+             fare gezdikçe çok hafif eğilir, katmanlar farklı derinlikte kayar. -->
+        <div id="table-scene" class="table-scene">
+          <div id="table-plane" class="table-plane">
+
+            <!-- Karşı taraf: canavar tahtası (yan çevrilmiş kart gibi) masada ayakta durur; tıklanmaz.
+                 Özelliği üzerine gelince / dokununca / klavyeyle odaklanınca açılır (mühürlerdeki gibi). -->
+            <div class="enemy-spot">
+              <div class="enemy-board-wrap">
+                <div class="enemy-shadow" aria-hidden="true"></div>
+                <div class="enemy-stand">
+                  <div class="enemy-breath">
+                    <article id="combat-enemy-card" class="enemy-card" tabindex="0" data-action="toggle-enemy-info"
+                      aria-labelledby="combat-enemy-name" aria-describedby="combat-enemy-tip">
+                      <!-- Düşman portresi: resimler/dusman-<id>.jpg / .png -->
+                      <img id="combat-portrait" class="enemy-portrait" src="resimler/dusman-azmic.jpg" alt="">
+                      <span id="combat-enemy-tip" class="enemy-tooltip" role="tooltip">
+                        <span id="combat-enemy-tip-name" class="enemy-tooltip-name" aria-hidden="true"></span>
+                        <span class="enemy-tooltip-class sr-only"><span id="combat-enemy-class">Sıradan</span> · <span id="combat-node-label">Savaş</span></span>
+                        <span id="combat-enemy-rule" class="enemy-tooltip-rule"></span>
+                        <span id="combat-enemy-rule-state" class="enemy-tooltip-state" hidden></span>
+                      </span>
+                    </article>
+                  </div>
+                </div>
+                <!-- Tahtanın üzerinde: kalan can (vurdukça sayarak düşer); sol alt köşede sayaç sikkesi -->
+                <p class="carved board-hp"><strong id="combat-enemy-hp">0</strong></p>
+                <div id="combat-counter-coin" class="counter-coin" aria-label="Düşman saldırı sayacı">
+                  <!-- resimler/sayac.png: kalan saldırı sayısı sikkenin üzerine yazılır (yoksa CSS halka kalır) -->
+                  <img class="counter-coin-img optional-coin" data-optional src="resimler/sayac.png" alt="" hidden>
+                  <strong id="combat-attack-counter" class="coin-value">3</strong>
+                  <span class="sr-only">hamle sonra saldırır, sayaç <span id="combat-enemy-counter">3 / 3</span></span>
+                </div>
+                <h3 id="combat-enemy-name" class="enemy-name sr-only">Düşman</h3>
+              </div>
+
+              <!-- Canavarın hasarı önceden yazmaz (yalnızca vurunca çıkar); can oluğu yoktur (24.12.2026) -->
+              <span id="combat-enemy-damage" hidden></span>
+            </div>
+
+            <!-- Masanın ortası: seçili kombinasyon ve hasarı büyük -->
+            <div class="table-middle">
+              <div id="combo-callout" class="combo-callout is-empty" aria-live="polite">
+                <span id="combo-callout-name" class="combo-callout-name"></span>
+                <strong id="combo-callout-damage" class="combo-callout-damage"></strong>
+              </div>
+              <!-- Ekran okuyucular için: seçim ve son savaş olayı (ekranda yazmaz; hasar vurulan yerde sayı olarak belirir) -->
+              <p class="sr-only">
+                <span id="combat-combo-name">Kart seçilmedi</span>,
+                <span id="combat-selected-count">0 / 5</span> kart, hesap <span id="combat-predicted-damage">0</span>,
+                mühürler <span id="combat-seal-bonus">—</span>. Tur <span id="combat-turn">1</span>.
+              </p>
+              <p id="combat-log-text" class="sr-only" aria-live="polite">Savaş başladı.</p>
+
+
+            </div>
+
+            <!-- Savaş sonucu: masaya kazınmış yazı ve taş düğme (kutu yok) -->
+            <section id="combat-result-panel" class="combat-result" aria-live="polite" hidden>
+              <h3 id="combat-result-title">Savaş Sonucu</h3>
+              <p id="combat-result-summary"></p>
+              <div id="combat-result-actions" class="result-actions"></div>
+            </section>
+
+            <!-- Önde: deste, sıralama, el, atılan yığını, Saldır / At ve oyuncunun canı -->
+            <div class="table-front">
+              <div class="table-deck">
+                <button type="button" class="deck-pile" data-action="open-deck-view" aria-label="Desteyi incele">
+                  <img class="deck-pile-img" src="resimler/kart-arka.png" alt="">
+                </button>
+                <p class="carved deck-count"><span class="carved-label">Deste</span> <strong id="combat-deck-count">0</strong></p>
+              </div>
+
+              <div class="hand-tools" role="group" aria-label="Eli sırala">
+                <!-- Sıralama hapı: koyu kahve, eskimiş tek parça; üstte takıma, altta sayıya göre sırala (CSS + kod içi SVG) -->
+                <div class="sort-pill">
+                  <button type="button" id="btn-sort-suit" class="sort-knob" data-action="sort-hand" data-sort="suit" aria-pressed="false" aria-label="Takıma göre sırala" title="Takıma göre sırala">
+                    <svg class="sort-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <!-- Igaç: ağaç -->
+                      <path d="M6 1.6 9.2 6H7.6l2.3 3.2H6.9V11H5.1V9.2H2.1l2.3-3.2H2.8z"/>
+                      <!-- Od: alev -->
+                      <path d="M18 1.4c.6 1.9 2.9 3.1 2.9 5.9a2.9 2.9 0 0 1-5.8 0c0-1.3.7-2.2 1.4-2.9-.1 1 .3 1.7.9 2 .2-1.9.8-3.2.6-5z"/>
+                      <!-- Temür: demir çekiç -->
+                      <path d="M2.4 13.4h7.2v2.4H7v6.6H5v-6.6H2.4z"/>
+                      <!-- Suv: su damlası -->
+                      <path d="M18 13c1.7 2.4 3 4.2 3 5.9a3 3 0 0 1-6 0c0-1.7 1.3-3.5 3-5.9z"/>
+                    </svg>
+                  </button>
+                  <button type="button" id="btn-sort-rank" class="sort-knob" data-action="sort-hand" data-sort="rank" aria-pressed="false" aria-label="Sayıya göre sırala" title="Sayıya göre sırala">
+                    <svg class="sort-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="M5 6.2h12.2M14.4 3.6l2.9 2.6-2.9 2.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                      <text x="12" y="19.6" text-anchor="middle">123</text>
+                    </svg>
+                  </button>
+                </div>
+                <button type="button" id="btn-combat-clear" class="table-token sort-clear" data-action="combat-clear">Temizle</button>
+              </div>
+
+              <div id="combat-hand" class="hand-fan" role="group" aria-label="Eldeki kartlar (en fazla 5 kart seç)">
+                <!-- Kart butonları ui.js tarafından oluşturulur -->
+              </div>
+
+              <div class="table-right">
+                <!-- Atılan kart yığını kaldırıldı (24.12.2026); atılan kartlar desteye uçar -->
+                <button type="button" id="btn-combat-attack" class="table-stone" data-action="combat-attack">Saldır</button>
+                <button type="button" id="btn-combat-discard" class="table-leather" data-action="combat-discard"
+                  aria-label="Kart at, kalan atma hakkı 3">At <span class="leather-count" id="btn-discard-badge">3</span></button>
+                <span id="combat-discard-remaining" class="sr-only">3</span>
+                <!-- Oyuncunun canı: canavarınkiyle aynı biçimde, yeşil -->
+                <div class="hp-bar player-hp combat-player-corner" aria-label="Canın">
+                  <p class="carved hp-number"><strong id="combat-player-hp">100 / 100</strong></p>
+                  <div class="hp-groove" aria-hidden="true">
+                    <span id="combat-player-hp-ghost" class="hp-ghost"></span>
+                    <span id="combat-player-hp-fill" class="hp-fill"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p id="combat-feedback" class="feedback-banner" role="status" aria-live="polite" hidden></p>
+      </section>
+
+      <!-- 6. OTAĞ (DİNLENME): videolar/otag.mp4 oynar (Erlig Han ayran uzatır). Eller kâseyi kaldırınca
+           can çubuğu dolmaya başlar; video bitince son kare tutulur, kâseye yakınlaşılır, kararıp haritaya dönülür. -->
+      <section id="screen-rest" class="screen" aria-labelledby="rest-title" tabindex="-1" hidden>
+        <h2 id="rest-title" class="sr-only">Otağ</h2>
+        <div id="rest-stage" class="rest-stage">
+          <video id="rest-video" class="rest-video" playsinline preload="none"></video>
+          <div class="rest-hud">
+            <div class="rest-hp" aria-hidden="true">
+              <span id="rest-hp-fill" class="rest-hp-fill"></span>
+              <strong id="rest-hp-value" class="rest-hp-value">0 / 0</strong>
+            </div>
+            <strong id="rest-gain" class="rest-gain" aria-hidden="true"></strong>
+          </div>
+          <p id="rest-status" class="sr-only" role="status"></p>
+          <div class="rest-fade"></div>
+        </div>
+      </section>
+
+      <!-- 7. OYUN SONU -->
+      <section id="screen-game-end" class="screen" aria-labelledby="game-end-title" tabindex="-1" hidden>
+        <div class="panel game-end-panel">
+          <!-- Zaferde önce videolar/bitis-ekrani.mp4 oynar; son karesi bu ekranın arka planı olur -->
+          <!-- 24.12.2026 gece: yalnızca "Ünvan kazandınız:", kocaman ünvan resmi ve Ana Menü düğmesi (başka yazı yok) -->
+          <h2 id="game-end-title" class="game-end-heading">Ünvan kazandınız:</h2>
+          <img id="game-end-title-img" class="game-end-title-img" src="resimler/unvan-kutalmis.png" alt="Kutalmış" data-i18n-skip>
+          <div class="action-buttons">
+            <button type="button" class="btn btn-primary" data-action="back-to-menu">Ana Menü</button>
+          </div>
+        </div>
+      </section>
+
+
+    </main>
+
+    <!-- Öğretici ipucu (Harita 1): oynarken adım adım açılır -->
+    <!-- Erlig Han'ın anlatımı (Harita 1): alttaki diyalog çubuğu, yazı harf harf çıkar.
+         Çubuğa tıklayınca yazı tamamlanır, bir daha tıklayınca sonrakine geçilir. -->
+    <button type="button" id="tutorial-hint" class="erlig-dialog" data-action="advance-hint" hidden
+      aria-describedby="tutorial-hint-full">
+      <span id="tutorial-hint-title" class="erlig-dialog-name">Erlig Han</span>
+      <span class="erlig-dialog-body" aria-hidden="true">
+        <!-- Görünmez tam metin yüksekliği baştan ayırır: yazı harf harf çıkarken çubuk büyümez -->
+        <span id="tutorial-hint-ghost" class="erlig-dialog-ghost" data-i18n-skip></span>
+        <span id="tutorial-hint-text" class="erlig-dialog-text" data-i18n-skip></span>
+      </span>
+      <span id="tutorial-hint-full" class="sr-only" role="status" aria-live="polite" data-i18n-skip></span>
+      <span class="erlig-dialog-more" aria-hidden="true">▸</span>
+    </button>
+  </div>
+
+
+  <!-- Deste İnceleme Penceresi: elindeki ve destedeki 52 kart resmiyle; kullanılmışlar koyu ve çarpılı (PROJE.md 4.3) -->
+  <dialog id="deck-dialog" class="game-dialog deck-dialog" aria-labelledby="deck-dialog-title">
+    <div class="dialog-head">
+      <h2 id="deck-dialog-title">Deste</h2>
+      <button type="button" class="btn btn-ghost" data-action="close-dialog" data-dialog-id="deck-dialog">Kapat</button>
+    </div>
+    <p id="deck-dialog-summary" class="deck-dialog-summary"></p>
+    <div id="deck-dialog-grid" class="deck-view-grid"></div>
+  </dialog>
+
+  <!-- Kitap Penceresi: oyun rehberi; içerik oyunun kendi verilerinden ui.renderBook() ile yazılır.
+       Kitabın göründüğü her ekranda açılır; açıkken oyun bekler. -->
+
+
+
+  <!-- Emeği Geçenler: uzun yazıya uygun, kendi içinde kayan sayfa (metin sonra eklenecek) -->
+
+  <!-- Kitap: gerçek bir kitap gibi açılır. Kenarındaki ayraçlar (Oyun Rehberi, Mühürler, Ayarlar) o bölüme götürür.
+       Sayfalar js/bookView.js ile oyunun kendi verilerinden yazılır ve sayfalara bölünür (kaydırma çubuğu yok).
+       Sağ sayfaya dokununca ileri, sol sayfaya dokununca geri çevrilir; ← → oklar ve parmakla kaydırma da çalışır.
+       Açıkken oyun bekler; Esc ya da kapatma şeridi kitabı kapatır. -->
+  <dialog id="book-dialog" class="game-book" aria-labelledby="book-dialog-title">
+    <h2 id="book-dialog-title" class="sr-only">Kitap</h2>
+    <div class="book-body">
+      <nav class="book-tabs" aria-label="Kitabın bölümleri">
+        <button type="button" class="book-tab tab-rehber" data-action="book-goto" data-section="rehber">Oyun Rehberi</button>
+        <button type="button" class="book-tab tab-muhurler" data-action="book-goto" data-section="muhurler">Mühürler</button>
+        <button type="button" class="book-tab tab-ayarlar" data-action="book-goto" data-section="ayarlar">Ayarlar</button>
+      </nav>
+      <div class="book-spread">
+        <div class="book-slot book-slot-left" data-side="left"></div>
+        <div class="book-slot book-slot-right" data-side="right"></div>
+        <div class="book-measure" aria-hidden="true"></div>
+      </div>
+      <button type="button" class="book-close" data-action="close-dialog" data-dialog-id="book-dialog" aria-label="Kitabı kapat"></button>
+      <p class="sr-only" aria-live="polite" id="book-page-status"></p>
+    </div>
+  </dialog>
+
+  <!-- Kitabın Ayarlar bölümü: bookView.js sayfaya yerleştirir (kimlikler ui.js'teki ayar kodunca kullanılır) -->
+  <template id="book-settings-template">
+    <section class="book-block book-settings-lang">
+      <h4 class="book-sub">Dil</h4>
+      <button type="button" class="stone-plaque lang-plaque" data-action="toggle-lang" aria-pressed="false" aria-label="Dili değiştir: Türkçe / English"><span data-lang="tr" data-i18n-skip>TR</span><span class="lang-sep" aria-hidden="true" data-i18n-skip>/</span><span data-lang="en" data-i18n-skip>EN</span></button>
+    </section>
+    <section class="book-block book-settings-music">
+      <h4 class="book-sub">Müzik</h4>
+      <div class="book-row">
+        <button type="button" id="music-toggle" class="btn btn-secondary" data-action="toggle-music" aria-pressed="true">Açık</button>
+        <label class="music-volume" for="music-volume">
+          <span>Ses</span>
+          <input type="range" id="music-volume" min="0" max="100" step="5" value="100" aria-valuetext="%100">
+          <output id="music-volume-value" for="music-volume">%100</output>
+        </label>
+      </div>
+      <p id="music-status" class="book-note" hidden>Müzik dosyası bulunamadı; oyun müziksiz devam ediyor.</p>
+    </section>
+    <section class="book-block book-settings-anim">
+      <h4 class="book-sub">Animasyonlar</h4>
+      <div class="book-row">
+        <button type="button" id="animations-toggle" class="btn btn-secondary" data-action="toggle-animations" aria-pressed="true">Açık</button>
+        <span id="settings-reduced-motion" class="book-note">Açık: bütün animasyonlar oynar.</span>
+      </div>
+    </section>
+    <section class="book-block book-settings-credits">
+      <button type="button" class="btn btn-secondary" data-action="book-goto" data-section="emek">Emeği Geçenler</button>
+    </section>
+    <section class="book-block book-settings-exit">
+      <h4 class="book-sub">Çıkış</h4>
+      <div class="book-exit" data-confirm="">
+        <button type="button" class="btn btn-secondary" data-action="book-to-menu">Ana menüye dön</button>
+        <button type="button" class="btn btn-secondary" data-action="book-ask" data-ask="new">Yeni oyun</button>
+        <button type="button" class="btn btn-danger" data-action="book-ask" data-ask="wipe">Tüm ilerlemeyi sil</button>
+        <div class="book-confirm" data-for="new" hidden>
+          <p>Yolculuk biter ve Harita 1'den yeniden başlarsın. Mühür koleksiyonun ve açılan haritalar kalır.</p>
+          <button type="button" class="btn btn-danger" data-action="book-new-game">Evet, yeni oyun</button>
+          <button type="button" class="btn btn-ghost" data-action="book-ask" data-ask="">Vazgeç</button>
+        </div>
+        <div class="book-confirm" data-for="wipe" hidden>
+          <p>Yolculuk, açılan haritalar ve mühür koleksiyonu silinir. Bu geri alınamaz.</p>
+          <button type="button" class="btn btn-danger" data-action="book-wipe">Evet, hepsini sil</button>
+          <button type="button" class="btn btn-ghost" data-action="book-ask" data-ask="">Vazgeç</button>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <template id="book-credits-template">
+    <section class="book-block book-credits">
+      <p>Tasarım, hikâye ve yapım: Delfin Kara</p>
+      <p>Müzik: Emir Ege Demir</p>
+      <p>Ders notları ve rehberlik: Muhammet Emre Özkan</p>
+      <p class="credits-thanks">Emeği ve desteği için hocama, müziğiyle bu dünyaya ses veren Ege'ye ve oynayan herkese teşekkür ederim.</p>
+    </section>
+  </template>
+
+  <!-- Efekt katmanı: uçan kartlar, hasar sayıları, parçalar, kızaran kenarlar (tıklanmaz) -->
+  <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+  <div id="fx-vignette" class="fx-vignette" aria-hidden="true"></div>
+  <!-- Ölümde ekran kararır, ardından yenilgi videosu oynar -->
+  <div id="death-fade" class="death-fade" aria-hidden="true"></div>
+
+  <!-- Veri ve kurallar → oyun mantığı → arayüz (klasik defer: file:// ve GitHub Pages uyumlu) -->
+  <script defer src="js/config.js"></script>
+  <script defer src="js/random.js"></script>
+  <script defer src="js/comboConfig.js"></script>
+  <script defer src="js/cardData.js"></script>
+  <script defer src="js/sealData.js"></script>
+  <script defer src="js/enemyData.js"></script>
+  <script defer src="js/enemyRules.js"></script>
+  <script defer src="js/sealEffects.js"></script>
+  <script defer src="js/combat.js"></script>
+  <script defer src="js/mapSystem.js"></script>
+  <script defer src="js/shopSystem.js"></script>
+  <script defer src="js/saveSystem.js"></script>
+  <script defer src="js/tutorial.js"></script>
+  <script defer src="js/gameState.js"></script>
+  <script defer src="js/motion.js"></script>
+  <script defer src="js/mapView.js"></script>
+  <script defer src="js/combatFx.js"></script>
+  <script defer src="js/lang.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/bookView.js"></script>
+  <script defer src="js/music.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
